@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duel à Distance — 5 Mini-Jeux Temps Réel</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- Barre globale persistante de score & synchronisation (affichée dans une salle) -->
+  <header id="global-header" class="global-header hidden">
+    <div class="header-inner">
+      <div id="hdr-team-a" class="team-pill team-a">
+        <div class="team-pill-top">
+          <span id="dot-a" class="status-dot offline"></span>
+          <span id="hdr-name-a" class="team-name">Équipe Bleue</span>
+          <span id="hdr-you-a" class="you-tag hidden">VOUS</span>
+        </div>
+        <div id="hdr-score-a" class="team-score">0</div>
+      </div>
+
+      <div class="header-center">
+        <div class="room-badge-row">
+          <span class="room-label">SALLE</span>
+          <button id="btn-copy-code" class="code-btn" title="Copier le lien d'invitation">
+            <span id="hdr-room-code">----</span>
+            <span class="copy-icon">📋</span>
+          </button>
+        </div>
+        <div class="header-meta">
+          <span id="sync-status" class="sync-pill">⚡ Synchro active</span>
+          <button id="btn-sound" class="icon-btn" title="Activer/couper les sons">🔊</button>
+        </div>
+      </div>
+
+      <div id="hdr-team-b" class="team-pill team-b">
+        <div class="team-pill-top">
+          <span id="hdr-you-b" class="you-tag hidden">VOUS</span>
+          <span id="hdr-name-b" class="team-name">Équipe Rose</span>
+          <span id="dot-b" class="status-dot offline"></span>
+        </div>
+        <div id="hdr-score-b" class="team-score">0</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Toast de notifications -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- VUE 1 : ACCUEIL -->
+    <section id="view-home" class="view">
+      <div class="hero">
+        <div class="hero-badge">Temps réel • 2 équipes à distance • 5 mini-jeux</div>
+        <h1>Duel à Distance</h1>
+        <p class="hero-sub">
+          Affrontez une autre équipe <strong>en même temps</strong>, même à des centaines de kilomètres.
+          Horloges synchronisées par le serveur, règles explicites et score global cumulé sur 5 épreuves.
+        </p>
+      </div>
+
+      <div class="home-grid">
+        <div class="card home-card">
+          <h2>Créer une nouvelle salle</h2>
+          <p class="muted">Créez une salle privée et partagez le lien ou le code à 4 caractères avec l'équipe adverse.</p>
+          <label class="field-label" for="input-create-name">Nom de votre équipe (optionnel)</label>
+          <input id="input-create-name" type="text" maxlength="24" placeholder="Ex : Les Stratèges" />
+          <button id="btn-create-room" class="btn btn-primary btn-full">Créer la salle</button>
+        </div>
+
+        <div class="card home-card">
+          <h2>Rejoindre une salle</h2>
+          <p class="muted">Entrez le code communiqué par l'autre équipe pour entrer dans le duel synchronisé.</p>
+          <label class="field-label" for="input-join-code">Code de salle (4 caractères)</label>
+          <input id="input-join-code" type="text" maxlength="4" placeholder="EX : A7K2" class="code-input" />
+          <button id="btn-join-room" class="btn btn-secondary btn-full">Rejoindre le duel</button>
+        </div>
+      </div>
+
+      <div class="card preview-games">
+        <h3>Les 5 épreuves du tournoi</h3>
+        <div class="preview-list">
+          <div class="preview-item"><span>🔤</span><div><strong>Mot Mystère</strong><small>Indices & lettres progressifs</small></div></div>
+          <div class="preview-item"><span>🧩</span><div><strong>Mémo-Grille</strong><small>Mémoire 5×5 en vitesse</small></div></div>
+          <div class="preview-item"><span>🎯</span><div><strong>Juste Écart</strong><small>Estimations secrètes</small></div></div>
+          <div class="preview-item"><span>🧮</span><div><strong>Compte Cible</strong><small>Logique & calcul mental</small></div></div>
+          <div class="preview-item"><span>⚡</span><div><strong>Chrono-Cible</strong><small>Horloge aveugle & réflexes</small></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE 2 : LOBBY / TABLEAU DE BORD -->
+    <section id="view-lobby" class="view hidden">
+      <div class="card invite-bar">
+        <div>
+          <div class="invite-title">Inviter l'équipe à distance</div>
+          <div id="invite-url" class="invite-url"></div>
+        </div>
+        <button id="btn-copy-link" class="btn btn-outline">Copier le lien</button>
+      </div>
+
+      <div class="teams-grid">
+        <div id="lobby-card-a" class="card team-card team-card-a">
+          <div class="team-card-header">
+            <span class="team-badge badge-a">ÉQUIPE A</span>
+            <span id="lobby-online-a" class="online-badge">0 connecté</span>
+          </div>
+          <div class="team-name-row">
+            <input id="lobby-name-input-a" type="text" maxlength="24" class="team-name-input" />
+            <button id="btn-save-name-a" class="btn btn-sm btn-outline hidden">OK</button>
+          </div>
+          <div class="team-card-footer">
+            <span class="team-global-mini">Score global : <strong id="lobby-score-a">0</strong> pts</span>
+            <button id="btn-join-a" class="btn btn-sm btn-team-a">Rejoindre</button>
+          </div>
+        </div>
+
+        <div id="lobby-card-b" class="card team-card team-card-b">
+          <div class="team-card-header">
+            <span class="team-badge badge-b">ÉQUIPE B</span>
+            <span id="lobby-online-b" class="online-badge">0 connecté</span>
+          </div>
+          <div class="team-name-row">
+            <input id="lobby-name-input-b" type="text" maxlength="24" class="team-name-input" />
+            <button id="btn-save-name-b" class="btn btn-sm btn-outline hidden">OK</button>
+          </div>
+          <div class="team-card-footer">
+            <span class="team-global-mini">Score global : <strong id="lobby-score-b">0</strong> pts</span>
+            <button id="btn-join-b" class="btn btn-sm btn-team-b">Rejoindre</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="lobby-wait-banner" class="alert-banner hidden">
+        ⏳ En attente d'au moins 1 joueur connecté dans chacune des 2 équipes pour lancer la compétition.
+      </div>
+
+      <div class="lobby-actions">
+        <button id="btn-start-tournament" class="btn btn-primary btn-lg">
+          🏆 Lancer le Tournoi Complet (5 mini-jeux)
+        </button>
+        <button id="btn-lobby-podium" class="btn btn-secondary hidden">
+          Voir le Podium Final
+        </button>
+        <button id="btn-lobby-reset" class="btn btn-outline hidden">
+          Réinitialiser les scores
+        </button>
+      </div>
+
+      <h3 class="section-title">Ou choisir un mini-jeu individuellement</h3>
+      <div id="lobby-games-grid" class="games-grid"></div>
+    </section>
+
+    <!-- VUE 3 : RÈGLES EXPLICITES AVANT CHAQUE JEU -->
+    <section id="view-rules" class="view hidden">
+      <div class="card rules-card">
+        <div class="rules-header">
+          <span id="rules-icon" class="rules-icon">🔤</span>
+          <div>
+            <div id="rules-meta" class="rules-meta">ÉPREUVE 1 / 5 • 5 MANCHES</div>
+            <h2 id="rules-title">Mot Mystère</h2>
+            <p id="rules-subtitle" class="muted"></p>
+          </div>
+        </div>
+
+        <div class="rules-block">
+          <h4>🎯 Objectif</h4>
+          <p id="rules-objective"></p>
+        </div>
+
+        <div class="rules-block">
+          <h4>📜 Règles explicites</h4>
+          <ol id="rules-list" class="rules-list"></ol>
+        </div>
+
+        <div class="rules-block">
+          <h4>🏅 Barème des points</h4>
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th>Condition</th>
+                <th>Points</th>
+              </tr>
+            </thead>
+            <tbody id="rules-scoring-body"></tbody>
+          </table>
+        </div>
+
+        <div class="tip-box">
+          <strong>💡 Conseil tactique :</strong> <span id="rules-tip"></span>
+        </div>
+
+        <div class="ready-strip">
+          <div id="ready-status-a" class="ready-pill">Équipe Bleue : En lecture...</div>
+          <div id="ready-status-b" class="ready-pill">Équipe Rose : En lecture...</div>
+        </div>
+
+        <div class="rules-footer">
+          <button id="btn-rules-back" class="btn btn-outline">← Retour au menu</button>
+          <button id="btn-rules-ready" class="btn btn-primary btn-lg">✅ Notre équipe est prête !</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE 4 : COMPTE À REBOURS SYNCHRONISÉ -->
+    <section id="view-countdown" class="view hidden">
+      <div class="countdown-box">
+        <div id="countdown-game-name" class="countdown-game">Mot Mystère</div>
+        <div class="countdown-sub">Départ simultané synchronisé...</div>
+        <div id="countdown-number" class="countdown-number">3</div>
+      </div>
+    </section>
+
+    <!-- VUE 5 : ARÈNE DE JEU ACTIVE -->
+    <section id="view-playing" class="view hidden">
+      <div class="arena-topbar">
+        <div class="arena-info">
+          <span id="arena-game-title" class="arena-title">Mot Mystère</span>
+          <span id="arena-round-badge" class="round-badge">Manche 1 / 5</span>
+        </div>
+        <div id="arena-opponent-pill" class="opponent-pill">Adversaire en jeu...</div>
+        <div class="arena-timer-wrap">
+          <span id="arena-timer-text" class="timer-text">45.0 s</span>
+        </div>
+      </div>
+      <div class="timer-bar-track">
+        <div id="arena-timer-bar" class="timer-bar-fill"></div>
+      </div>
+
+      <div id="game-arena" class="game-arena card"></div>
+    </section>
+
+    <!-- VUE 6 : RÉSULTAT DE MANCHE -->
+    <section id="view-round-result" class="view hidden">
+      <div class="card result-card">
+        <div id="rr-round-label" class="rr-label">Résultat de la manche 1</div>
+        <h2 id="rr-headline"></h2>
+        <p id="rr-subline" class="muted"></p>
+
+        <div id="rr-memory-recap" class="rr-memory-recap hidden"></div>
+
+        <div class="rr-versus">
+          <div class="rr-team rr-team-a">
+            <div id="rr-name-a" class="rr-team-name">Équipe Bleue</div>
+            <div id="rr-detail-a" class="rr-detail"></div>
+            <div id="rr-delta-a" class="rr-delta">+0 pts</div>
+          </div>
+          <div class="rr-team rr-team-b">
+            <div id="rr-name-b" class="rr-team-name">Équipe Rose</div>
+            <div id="rr-detail-b" class="rr-detail"></div>
+            <div id="rr-delta-b" class="rr-delta">+0 pts</div>
+          </div>
+        </div>
+
+        <div class="rr-next">Manche suivante dans <strong id="rr-countdown">5</strong> s...</div>
+      </div>
+    </section>
+
+    <!-- VUE 7 : BILAN D'UN MINI-JEU -->
+    <section id="view-game-summary" class="view hidden">
+      <div class="card summary-card">
+        <div id="gs-badge" class="hero-badge">Fin de l'épreuve</div>
+        <h2 id="gs-winner-title">Victoire !</h2>
+        <div class="gs-scores">
+          <div class="gs-box gs-a">
+            <span id="gs-name-a">Équipe Bleue</span>
+            <strong id="gs-score-a">0 pts</strong>
+          </div>
+          <div class="gs-box gs-b">
+            <span id="gs-name-b">Équipe Rose</span>
+            <strong id="gs-score-b">0 pts</strong>
+          </div>
+        </div>
+
+        <table class="score-table">
+          <thead>
+            <tr>
+              <th>Manche</th>
+              <th>Réponse / Cible</th>
+              <th id="gs-th-a">Équipe A</th>
+              <th id="gs-th-b">Équipe B</th>
+            </tr>
+          </thead>
+          <tbody id="gs-rounds-body"></tbody>
+        </table>
+
+        <div class="ready-strip">
+          <div id="gs-ready-a" class="ready-pill">Équipe Bleue : En attente...</div>
+          <div id="gs-ready-b" class="ready-pill">Équipe Rose : En attente...</div>
+        </div>
+
+        <div class="rules-footer">
+          <button id="btn-gs-lobby" class="btn btn-outline">Tableau de bord</button>
+          <button id="btn-gs-continue" class="btn btn-primary btn-lg">Continuer →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE 8 : PODIUM FINAL (SCORE GLOBAL DES 5 JEUX) -->
+    <section id="view-podium" class="view hidden">
+      <div class="card podium-card">
+        <div class="trophy">🏆</div>
+        <h2 id="podium-winner">Vainqueur du Tournoi !</h2>
+        <p class="muted">Classement cumulé sur les 5 épreuves synchronisées</p>
+
+        <div class="podium-scores">
+          <div class="podium-box podium-a">
+            <span id="podium-name-a">Équipe Bleue</span>
+            <strong id="podium-score-a">0 pts</strong>
+          </div>
+          <div class="podium-box podium-b">
+            <span id="podium-name-b">Équipe Rose</span>
+            <strong id="podium-score-b">0 pts</strong>
+          </div>
+        </div>
+
+        <table class="score-table">
+          <thead>
+            <tr>
+              <th>Mini-jeu</th>
+              <th id="podium-th-a">Équipe A</th>
+              <th id="podium-th-b">Équipe B</th>
+              <th>Vainqueur</th>
+            </tr>
+          </thead>
+          <tbody id="podium-table-body"></tbody>
+        </table>
+
+        <div class="podium-actions">
+          <button id="btn-podium-rematch" class="btn btn-primary btn-lg">🔄 Lancer une revanche</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Chat rapide flottant entre les 2 équipes distantes -->
+  <div id="chat-widget" class="chat-widget hidden">
+    <button id="btn-chat-toggle" class="chat-toggle">
+      💬 Chat <span id="chat-unread" class="chat-unread hidden">0</span>
+    </button>
+    <div id="chat-panel" class="chat-panel hidden">
+      <div class="chat-header">
+        <span>Chat entre les 2 équipes</span>
+        <button id="btn-chat-close" class="icon-btn">✕</button>
+      </div>
+      <div id="chat-messages" class="chat-messages"></div>
+      <div class="chat-emojis">
+        <button class="emoji-btn" data-emoji="🔥">🔥</button>
+        <button class="emoji-btn" data-emoji="⚡">⚡</button>
+        <button class="emoji-btn" data-emoji="😂">😂</button>
+        <button class="emoji-btn" data-emoji="😱">😱</button>
+        <button class="emoji-btn" data-emoji="👏">👏</button>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" maxlength="140" placeholder="Envoyer un message..." autocomplete="off" />
+        <button type="submit" class="btn btn-sm btn-primary">Envoyer</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/games-ui.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
